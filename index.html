@@ -37,6 +37,7 @@ const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
 function frame(now){
 const T=run?((now-t0)/1000)%15:8,bloom=ease((T-.6)/5),gone=run?ease((T-11.5)/3):0;
 x.fillStyle='#000';x.fillRect(0,0,W,H);
+if(!run){requestAnimationFrame(frame);return}
 const R=Math.min(W*.46,H*.3),cell=Math.max(5,R/34),cx=W/2,cy=H*.4,buf=new Map(),spin=Math.sin(T*.35)*.35;
 const word=([...($('w').value.trim()||'для тебя').replace(/\s+/g,'·')].join(''))+'·';
 for(const p of pts){
