@@ -21,7 +21,7 @@ function frame(now){
 x.fillStyle='#000';x.fillRect(0,0,W,H);
 if(t0!==null){const T=(now-t0)/1000;x.textAlign='center';x.textBaseline='middle';x.font='900 '+cell*1.4+'px monospace';
 for(const p of P){let k=Math.max(0,Math.min(1,(T-p.t)/1.3));k=1-Math.pow(1-k,3);x.fillStyle=p.col;x.fillText(p.ch,p.sx+(p.x-p.sx)*k,p.sy+(p.y-p.sy)*k)}
-if(T>2.3){x.fillStyle='#fff';x.font='800 36px system-ui,sans-serif';x.fillText('Трафим лох',W/2,H*.78,W-32)}}
+if(T>2.3){x.fillStyle='#fff';x.font='800 36px system-ui,sans-serif';x.fillText('Паша лох',W/2,H*.78,W-32)}}
 requestAnimationFrame(frame)}
 go.onclick=()=>{go.style.display='none';t0=performance.now()};
 c.onclick=()=>{if(t0!==null)t0=performance.now()};
