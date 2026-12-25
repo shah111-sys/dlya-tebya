@@ -34,7 +34,7 @@ x.fillStyle='rgba('+p.col+',.55)';x.fillRect(X-cell/2,Y-cell/2,cell,cell);
 x.fillStyle='rgb('+p.col+')';x.fillText(p.ch,X,Y)}
 if(ph){x.globalAlpha=ph;x.drawImage(img,L,Tp,Wi,Hi)}
 x.globalAlpha=Math.max(0,Math.min(1,(T-5)/1.2));x.fillStyle='#fff';x.font='600 24px system-ui,sans-serif';
-x.font='800 30px system-ui,sans-serif';x.fillText('УМАР ЕБЛАН',W/2,Tp-34,W-32);x.globalAlpha=1}
+x.font='800 30px system-ui,sans-serif';x.fillText('УМАР ЕБЛАН',W/2,Tp+Hi*.1,Wi-24);x.globalAlpha=1}
 requestAnimationFrame(frame)}
 go.onclick=()=>{go.style.display='none';t0=performance.now()};
 c.onclick=()=>{if(t0!==null&&performance.now()-t0>7000)t0=performance.now()};
