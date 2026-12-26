@@ -24,6 +24,32 @@ async def delete(m: Message, ids: list):
             seen.get(m.chat.id, {}).pop(message_id, None)
 
 
+# b — чёрное, g — серое, w — белое
+EYES = [
+    "bbbbbbbbbbb",
+    "bgwwwwgbbbb",
+    "gwwwwwwwgbb",
+    "wbbbwwwbbbb",
+    "wwwwwwwwwgb",
+    "gbbgwwgbbgb",
+    "wggwwwwggwb",
+    "wwwwwggbbbb",
+    "wgbbbbbbbbb",
+    "bbbbbbbbbbb",
+]
+HEARTS = {"b": "🖤", "g": "🩶", "w": "🤍"}
+
+
+def draw_eyes(rows):
+    return ["".join(HEARTS[c] for c in row) for row in rows]
+
+
+def eyes_frames():
+    blank = ["w" * len(EYES[0])] * len(EYES)
+    for i in range(len(EYES) + 1):  # рисунок появляется сверху вниз
+        yield "\n".join(draw_eyes(EYES[:i] + blank[i:]))
+
+
 def love_frames():
     shape = [".........", "..##.##..", ".#######.", ".#######.",
              "..#####..", "...###...", "....#....", "........."]
@@ -110,6 +136,7 @@ async def on_message(m: Message):
     elif cmd == ".help":
         await edit(m, ".type текст — печать по буквам\n"
                       ".love — анимация сердца\n"
+                      ".me — глаза из сердечек\n"
                       ".count 5 — отсчёт (до 10)\n"
                       ".spam 5 текст — повтор (до 30)\n"
                       ".clear 10 — удалить 10 сообщений\n"
@@ -121,6 +148,12 @@ async def on_message(m: Message):
             await edit(m, str(i))
             await asyncio.sleep(1)
         await edit(m, "🚀 Поехали!")
+    elif cmd == ".me":
+        for frame in eyes_frames():
+            await edit(m, frame)
+            await asyncio.sleep(0.5)
+        await edit(m, "\n".join(draw_eyes(EYES)) +
+                   "\nЯ обожаю и люблю твои глаза ❤️❤️❤️")
     elif cmd == ".love":
         for frame in love_frames():
             await edit(m, frame)
