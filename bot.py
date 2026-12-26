@@ -2,7 +2,7 @@ import asyncio, logging, os, random
 
 from aiogram import Bot, Dispatcher
 from aiogram.exceptions import TelegramAPIError
-from aiogram.types import FSInputFile, Message
+from aiogram.types import Message
 
 bot = Bot(os.environ["BOT_TOKEN"])
 dp = Dispatcher()
@@ -26,25 +26,49 @@ async def delete(m: Message, ids: list):
 
 def effect_frames(cmd: str, text: str):
     if cmd == ".fire":
-        for i in list(range(1, 8)) + list(range(6, 0, -1)):
-            yield "🔥" * i
-        yield f"🔥 {text or 'Огонь!'} 🔥"
+        for i, temp in enumerate((37, 45, 58, 70, 85, 99, 120), 1):
+            yield (f"📱 Телефон перегревается!\n🌡 {temp}°C\n"
+                   + "🔥" * i)
+        for _ in range(2):
+            yield "🔥🔥🔥🔥🔥\n🔥🔥📱🔥🔥\n🔥🔥🔥🔥🔥"
+            yield "💨🔥💨🔥💨\n🔥💨📱💨🔥\n🔥🔥🔥🔥🔥"
+        yield "🧯 Пшшш...\n💨📱💨"
+        yield "📱 Выжил! Горячий, как свежая самса 😎"
     elif cmd == ".rain":
         drops = []
         for i in range(12):
-            new = "".join(random.choice(["❤️", "▫️", "▫️"]) for _ in range(8))
+            new = "".join(random.choice(["💧", "▫️", "▫️"]) for _ in range(8))
             drops = [new] + drops[:5]
-            yield "\n".join(drops + ["▫️" * 8] * (6 - len(drops)))
-        yield f"❤️ {text}".strip()
+            rows = drops + ["▫️" * 8] * (6 - len(drops))
+            yield "\n".join(["☁️" * 8] + rows)
+        yield f"🌧 {text}".strip()
     elif cmd == ".hack":
-        for percent in range(0, 101, 10):
-            bar = "█" * (percent // 10) + "░" * (10 - percent // 10)
-            yield f"💻 Взлом... (шутка)\n{bar} {percent}%"
-        yield "😄 Шутка! Никого не взломали"
+        # выдуманный «киношный» код: он ничего не делает, это просто текст
+        lines = [
+            "> import matrix", "> target = Matrix()", "> target.connect()",
+            "[OK] соединение установлено", "> for key in range(9999):",
+            ">     decrypt(key)", "[OK] ключ 0xA7F3 найден",
+            "> firewall.disable()", "[!!] защита отключена",
+            "> memes = scan('мемы')", "> download(memes)",
+            "[##########] 100%", "> sys.exit('готово')"]
+        for i in range(1, len(lines) + 1):
+            yield "\n".join(lines[max(0, i - 6):i]) + "\n▌"
+        yield ("✅ ВЗЛОМ ЗАВЕРШЁН 😎\n"
+               "Найдено: мемов 9999, носков без пары 7, сделанной домашки 0")
     elif cmd == ".night":
-        for frame in ("🌆", "🌇", "🌃", "🌙", "🌙 ✨", "✨ 🌙 ⭐️", "⭐️ ✨ 🌙 ✨ ⭐️"):
-            yield frame
-        yield f"🌙 {text or 'Спокойной ночи'} ✨"
+        sky = ["⬛⬛⭐⬛⬛⬛🌙⬛",
+               "⬛⬛⬛⬛✨⬛⬛⬛",
+               "✨⬛⬛⬛⬛⬛⬛⭐"]
+        city = ["⬛🏢⬛⬛🏙⬛🏢⬛",
+                "🏢🏢🏬🏠🏢🏨🏢🏠"]
+        empty = "⬛" * 8
+        for i in range(1, len(sky) + 1):  # сначала небо, потом город
+            yield "\n".join(sky[:i] + [empty] * (5 - i))
+        yield "\n".join(sky + [empty, city[1]])
+        picture = "\n".join(sky + city)
+        yield picture
+        caption = text or "Спокойной ночи"
+        yield f"{picture}\n{caption} 🌙"
 
 
 def love_frames():
@@ -134,28 +158,17 @@ async def on_message(m: Message):
         await edit(m, ".type текст — печать по буквам\n"
                       ".love — анимация сердца\n"
                       ".fire .rain .hack .night — эффекты\n"
-                      ".me — фото из сердечек\n"
-                      ".count 5 — отсчёт (до 10)\n"
+                      ".count 5 — отсчёт (до 30)\n"
                       ".spam 5 текст — повтор (до 30)\n"
                       ".clear 10 — удалить 10 сообщений\n"
                       ".delete да — удалить всё увиденное ботом\n"
                       ".info — инфо о собеседнике\n"
                       ".autodelete — автоудаление (выкл: .autodelete выкл)")
     elif cmd == ".count" and arg.isdecimal() and int(arg) > 0:
-        for i in range(min(int(arg), 10), 0, -1):
+        for i in range(min(int(arg), 30), 0, -1):
             await edit(m, str(i))
             await asyncio.sleep(1)
         await edit(m, "🚀 Поехали!")
-    elif cmd == ".me":
-        sent = await bot.send_animation(
-            m.chat.id, FSInputFile("eyes.mp4"),
-            caption="Я обожаю и люблю твои глаза ❤️❤️❤️",
-            business_connection_id=m.business_connection_id)
-        remember(sent)
-        try:
-            await delete(m, [m.message_id])  # убрать саму команду
-        except TelegramAPIError:
-            pass
     elif cmd in (".fire", ".rain", ".hack", ".night"):
         for frame in effect_frames(cmd, arg[:100]):
             await edit(m, frame)
