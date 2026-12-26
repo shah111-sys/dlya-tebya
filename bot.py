@@ -2,7 +2,7 @@ import asyncio, logging, os, random
 
 from aiogram import Bot, Dispatcher
 from aiogram.exceptions import TelegramAPIError
-from aiogram.types import Message
+from aiogram.types import FSInputFile, Message
 
 bot = Bot(os.environ["BOT_TOKEN"])
 dp = Dispatcher()
@@ -22,32 +22,6 @@ async def delete(m: Message, ids: list):
             message_ids=ids[i:i + 100])
         for message_id in ids[i:i + 100]:
             seen.get(m.chat.id, {}).pop(message_id, None)
-
-
-# b — чёрное, g — серое, w — белое
-EYES = [
-    "bbbbbbbbbbb",
-    "bgwwwwgbbbb",
-    "gwwwwwwwgbb",
-    "wbbbwwwbbbb",
-    "wwwwwwwwwgb",
-    "gbbgwwgbbgb",
-    "wggwwwwggwb",
-    "wwwwwggbbbb",
-    "wgbbbbbbbbb",
-    "bbbbbbbbbbb",
-]
-HEARTS = {"b": "🖤", "g": "🩶", "w": "🤍"}
-
-
-def draw_eyes(rows):
-    return ["".join(HEARTS[c] for c in row) for row in rows]
-
-
-def eyes_frames():
-    blank = ["w" * len(EYES[0])] * len(EYES)
-    for i in range(len(EYES) + 1):  # рисунок появляется сверху вниз
-        yield "\n".join(draw_eyes(EYES[:i] + blank[i:]))
 
 
 def love_frames():
@@ -136,7 +110,7 @@ async def on_message(m: Message):
     elif cmd == ".help":
         await edit(m, ".type текст — печать по буквам\n"
                       ".love — анимация сердца\n"
-                      ".me — глаза из сердечек\n"
+                      ".me — фото из сердечек\n"
                       ".count 5 — отсчёт (до 10)\n"
                       ".spam 5 текст — повтор (до 30)\n"
                       ".clear 10 — удалить 10 сообщений\n"
@@ -149,11 +123,15 @@ async def on_message(m: Message):
             await asyncio.sleep(1)
         await edit(m, "🚀 Поехали!")
     elif cmd == ".me":
-        for frame in eyes_frames():
-            await edit(m, frame)
-            await asyncio.sleep(0.5)
-        await edit(m, "\n".join(draw_eyes(EYES)) +
-                   "\nЯ обожаю и люблю твои глаза ❤️❤️❤️")
+        sent = await bot.send_animation(
+            m.chat.id, FSInputFile("eyes.mp4"),
+            caption="Я обожаю и люблю твои глаза ❤️❤️❤️",
+            business_connection_id=m.business_connection_id)
+        remember(sent)
+        try:
+            await delete(m, [m.message_id])  # убрать саму команду
+        except TelegramAPIError:
+            pass
     elif cmd == ".love":
         for frame in love_frames():
             await edit(m, frame)
