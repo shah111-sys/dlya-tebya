@@ -24,6 +24,29 @@ async def delete(m: Message, ids: list):
             seen.get(m.chat.id, {}).pop(message_id, None)
 
 
+def effect_frames(cmd: str, text: str):
+    if cmd == ".fire":
+        for i in list(range(1, 8)) + list(range(6, 0, -1)):
+            yield "🔥" * i
+        yield f"🔥 {text or 'Огонь!'} 🔥"
+    elif cmd == ".rain":
+        drops = []
+        for i in range(12):
+            new = "".join(random.choice(["❤️", "▫️", "▫️"]) for _ in range(8))
+            drops = [new] + drops[:5]
+            yield "\n".join(drops + ["▫️" * 8] * (6 - len(drops)))
+        yield f"❤️ {text}".strip()
+    elif cmd == ".hack":
+        for percent in range(0, 101, 10):
+            bar = "█" * (percent // 10) + "░" * (10 - percent // 10)
+            yield f"💻 Взлом... (шутка)\n{bar} {percent}%"
+        yield "😄 Шутка! Никого не взломали"
+    elif cmd == ".night":
+        for frame in ("🌆", "🌇", "🌃", "🌙", "🌙 ✨", "✨ 🌙 ⭐️", "⭐️ ✨ 🌙 ✨ ⭐️"):
+            yield frame
+        yield f"🌙 {text or 'Спокойной ночи'} ✨"
+
+
 def love_frames():
     shape = [".........", "..##.##..", ".#######.", ".#######.",
              "..#####..", "...###...", "....#....", "........."]
@@ -110,6 +133,7 @@ async def on_message(m: Message):
     elif cmd == ".help":
         await edit(m, ".type текст — печать по буквам\n"
                       ".love — анимация сердца\n"
+                      ".fire .rain .hack .night — эффекты\n"
                       ".me — фото из сердечек\n"
                       ".count 5 — отсчёт (до 10)\n"
                       ".spam 5 текст — повтор (до 30)\n"
@@ -132,6 +156,10 @@ async def on_message(m: Message):
             await delete(m, [m.message_id])  # убрать саму команду
         except TelegramAPIError:
             pass
+    elif cmd in (".fire", ".rain", ".hack", ".night"):
+        for frame in effect_frames(cmd, arg[:100]):
+            await edit(m, frame)
+            await asyncio.sleep(0.6)
     elif cmd == ".love":
         for frame in love_frames():
             await edit(m, frame)
