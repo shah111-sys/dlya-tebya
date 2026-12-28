@@ -2,7 +2,8 @@ import asyncio, logging, os, random
 
 from aiogram import Bot, Dispatcher
 from aiogram.exceptions import TelegramAPIError, TelegramRetryAfter
-from aiogram.types import Message
+from aiogram.types import (
+    CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message)
 
 bot = Bot(os.environ["BOT_TOKEN"])
 dp = Dispatcher()
@@ -42,10 +43,11 @@ def love_frames():
     yield "I ❤️"
 
 
-async def edit(m: Message, text: str):
+async def edit(m: Message, text: str, markup=None):
     await bot.edit_message_text(
         text=text[:4096], chat_id=m.chat.id, message_id=m.message_id,
-        business_connection_id=m.business_connection_id)
+        business_connection_id=m.business_connection_id,
+        reply_markup=markup)
 
 
 @dp.business_message()
@@ -73,12 +75,15 @@ async def on_message(m: Message):
     if cmd in (".mute", ".unmute"):
         if cmd == ".mute":
             muted.add(m.chat.id)
-            text = "🔇 Тихо"
+            text = "🔇 Мут включен\n\nСообщения будут удаляться."
+            markup = InlineKeyboardMarkup(inline_keyboard=[[
+                InlineKeyboardButton(text="Размут", callback_data="unmute")]])
         else:
             muted.discard(m.chat.id)
             text = "🔊 Можно говорить"
+            markup = None
         try:
-            await edit(m, text)  # команда превращается в надпись
+            await edit(m, text, markup)  # команда превращается в надпись
         except TelegramAPIError as e:
             await bot.send_message(conn.user_chat_id, f"Ошибка {cmd}: {e}")
         return
@@ -112,7 +117,7 @@ async def on_message(m: Message):
         await edit(m, ".type текст — печать по буквам\n"
                       ".love — анимация сердца\n"
                       ".count 5 — отсчёт (до 10)\n"
-                      ".spam 5 текст — повтор (до 100)\n"
+                      ".spam 5 текст — повтор (до 150)\n"
                       ".stop — остановить повтор\n"
                       ".clear 10 — удалить 10 сообщений\n"
                       ".delete да — удалить всё увиденное ботом\n"
@@ -140,11 +145,11 @@ async def on_message(m: Message):
         if count.isdecimal() and int(count) > 0 and text and chat not in spamming:
             spamming.add(chat)
             try:
-                count = min(int(count), 100)
+                count = min(int(count), 150)
                 await edit(m, text)  # сама команда становится первым сообщением
                 left = count - 1
                 while left > 0 and chat in spamming:
-                    await asyncio.sleep(0.6)
+                    await asyncio.sleep(0.3)
                     if chat not in spamming:  # нажали .stop во время паузы
                         break
                     try:
@@ -158,6 +163,21 @@ async def on_message(m: Message):
                     left -= 1
             finally:
                 spamming.discard(chat)
+
+
+@dp.callback_query(lambda c: c.data == "unmute")
+async def on_unmute(c: CallbackQuery):
+    m = c.message
+    if not isinstance(m, Message) or not m.business_connection_id:
+        await c.answer("Напиши .unmute")
+        return
+    conn = await bot.get_business_connection(m.business_connection_id)
+    if c.from_user.id != conn.user.id:  # собеседник не может снять мут
+        await c.answer("Эта кнопка не для тебя")
+        return
+    muted.discard(m.chat.id)
+    await edit(m, "🔊 Мут выключен")
+    await c.answer()
 
 
 async def main():
