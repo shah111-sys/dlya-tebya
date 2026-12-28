@@ -7,7 +7,7 @@ from aiogram.types import Message
 bot = Bot(os.environ["BOT_TOKEN"])
 dp = Dispatcher()
 spamming = set()
-autodelete = set()  # чаты с автоудалением
+muted = set()  # чаты с мутом
 seen = {}  # чат -> номера сообщений, увиденных после запуска
 
 
@@ -51,14 +51,14 @@ async def edit(m: Message, text: str):
 @dp.business_message()
 async def on_message(m: Message):
     remember(m)
-    if m.chat.id in autodelete:
+    if m.chat.id in muted:
         conn = await bot.get_business_connection(m.business_connection_id)
         if m.from_user.id != conn.user.id:
             try:
                 await delete(m, [m.message_id])
             except TelegramAPIError as e:
-                autodelete.discard(m.chat.id)
-                await bot.send_message(conn.user_chat_id, f"Автоудаление выключено: {e}")
+                muted.discard(m.chat.id)
+                await bot.send_message(conn.user_chat_id, f"Мут выключен: {e}")
             return
     if not m.text or not m.text.startswith((".", "/")):
         return
@@ -70,15 +70,16 @@ async def on_message(m: Message):
     cmd, _, arg = m.text.partition(" ")
     cmd = "." + cmd[1:]
 
-    if cmd == ".autodelete":
-        if arg == "выкл":
-            autodelete.discard(m.chat.id)
+    if cmd in (".mute", ".unmute"):
+        if cmd == ".mute":
+            muted.add(m.chat.id)
+            text = "🔇 Тихо"
         else:
-            autodelete.add(m.chat.id)
+            muted.discard(m.chat.id)
+            text = "🔊 Можно говорить"
         try:
-            await delete(m, [m.message_id])
+            await edit(m, text)  # команда превращается в надпись
         except TelegramAPIError as e:
-            autodelete.discard(m.chat.id)
             await bot.send_message(conn.user_chat_id, f"Ошибка {cmd}: {e}")
         return
 
@@ -116,7 +117,7 @@ async def on_message(m: Message):
                       ".clear 10 — удалить 10 сообщений\n"
                       ".delete да — удалить всё увиденное ботом\n"
                       ".info — инфо о собеседнике\n"
-                      ".autodelete — автоудаление (выкл: .autodelete выкл)")
+                      ".mute — мут (снять: .unmute)")
     elif cmd == ".count" and arg.isdecimal() and int(arg) > 0:
         for i in range(min(int(arg), 10), 0, -1):
             await edit(m, str(i))
