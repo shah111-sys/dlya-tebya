@@ -1,7 +1,7 @@
 import asyncio, logging, os, random
 
 from aiogram import Bot, Dispatcher
-from aiogram.exceptions import TelegramAPIError
+from aiogram.exceptions import TelegramAPIError, TelegramRetryAfter
 from aiogram.types import Message
 
 bot = Bot(os.environ["BOT_TOKEN"])
@@ -159,7 +159,8 @@ async def on_message(m: Message):
                       ".love — анимация сердца\n"
                       ".fire .rain .hack .night — эффекты\n"
                       ".count 5 — отсчёт (до 30)\n"
-                      ".spam 5 текст — повтор (до 30)\n"
+                      ".spam 5 текст — повтор (до 100)\n"
+                      ".stop — остановить повтор\n"
                       ".clear 10 — удалить 10 сообщений\n"
                       ".delete да — удалить всё увиденное ботом\n"
                       ".info — инфо о собеседнике\n"
@@ -178,20 +179,34 @@ async def on_message(m: Message):
             await edit(m, frame)
             await asyncio.sleep(0.5)
         await edit(m, f"I ❤️ YOU {arg}".strip())
+    elif cmd == ".stop":
+        spamming.discard(m.chat.id)
+        try:
+            await delete(m, [m.message_id])
+        except TelegramAPIError as e:
+            await bot.send_message(conn.user_chat_id, f"Ошибка {cmd}: {e}")
     elif cmd == ".spam":
         count, _, text = arg.partition(" ")
         chat = m.chat.id
         if count.isdecimal() and int(count) > 0 and text and chat not in spamming:
             spamming.add(chat)
             try:
-                count = min(int(count), 30)
+                count = min(int(count), 100)
                 await edit(m, text)  # сама команда становится первым сообщением
-                for _ in range(count - 1):
-                    await asyncio.sleep(0.8)
-                    sent = await bot.send_message(
-                        chat, text[:4096],
-                        business_connection_id=m.business_connection_id)
+                left = count - 1
+                while left > 0 and chat in spamming:
+                    await asyncio.sleep(0.6)
+                    if chat not in spamming:  # нажали .stop во время паузы
+                        break
+                    try:
+                        sent = await bot.send_message(
+                            chat, text[:4096],
+                            business_connection_id=m.business_connection_id)
+                    except TelegramRetryAfter as e:  # Telegram просит подождать
+                        await asyncio.sleep(e.retry_after)
+                        continue
                     remember(sent)
+                    left -= 1
             finally:
                 spamming.discard(chat)
 
